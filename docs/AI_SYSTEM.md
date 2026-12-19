@@ -1,5 +1,11 @@
 # AI System
 
-**Status:** Not yet implemented (scheduled for Phase 3 foundation, Phase 7 chaos-aware AI).
+**Status:** Foundation implemented (Phase 3); chaos-aware AI scheduled for Phase 7.
 
-Planned directory: `src/ai/`. Will separate Action Generator, Position Evaluator, Search Engine, Personality Configuration, and Decision Controller, executed off the main thread in Web Workers with cancellation support.
+- `src/types/ai.ts` — `AiDifficulty`, `AiPersonalityId`, `AiPersonalityProfile`, `AiDifficultyConfig`, `AiSearchRequest`, `AiSearchResult`, `AiMatchSettings`.
+- `src/ai/personalities/profiles.ts` — 5 independent difficulty levels (Beginner → Expert) and 7 personality profiles (`balanced`, `aggressive`, `defensive`, `tactical`, `chaotic`, `adaptive`, `opportunistic`).
+- `src/ai/agents/ActionGenerator.ts` — generates and orders legal `MoveAction`s (captures, promotions, checks, mates first).
+- `src/ai/evaluation/PositionEvaluator.ts` — evaluates material, dimension-aware center control, mobility, king safety, and check bonus using personality weights.
+- `src/ai/search/MinimaxSearch.ts` — iterative-deepening minimax with optional alpha-beta pruning, time budget, cancellation hook, and safe fallback.
+- `src/ai/agents/DecisionController.ts` — coordinates engine, difficulty, personality, and search.
+- `src/ai/workers/ai.worker.ts` & `AiWorkerClient.ts` — off-main-thread Web Worker execution with cancellation and synchronous fallback when `Worker` is unavailable (e.g., jsdom tests).
