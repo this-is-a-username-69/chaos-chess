@@ -8,6 +8,13 @@
   --accent-primary: #7c9cff;
   --accent-soft: rgba(124, 156, 255, 0.14);
 
+  --board-light: #364156;
+  --board-dark: #202736;
+  --board-selected: #4c6ef5;
+  --board-last-light: #43557a;
+  --board-last-dark: #2d3c5c;
+  --board-check: #b03a48;
+
   --radius-sm: 6px;
   --radius-md: 12px;
   --space-2: 0.5rem;

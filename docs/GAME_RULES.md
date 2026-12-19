@@ -1,5 +1,14 @@
 # Game Rules
 
-**Status:** Not yet implemented (scheduled for Phase 2 for standard chess, Phases 4–6 for chaos and dynamic board rules).
+**Status:** Standard chess ruleset implemented (Phase 2). Chaos and alternative victory conditions are scheduled for Phases 4–6.
 
-Standard chess rules (8×8 board, legal moves, captures, check/checkmate, stalemate, castling, en passant, pawn promotion, draw conditions, turn management, move history, undo, and restart) will be implemented first as an independent ruleset. Alternative victory conditions and rule modifications will be documented here as they are implemented.
+Implemented standard rules:
+
+- 8×8 board, King/Queen/Rook/Bishop/Knight/Pawn
+- Legal movement and captures
+- Check, checkmate, stalemate
+- Castling (kingside and queenside)
+- En passant
+- Pawn promotion (Queen, Rook, Bishop, Knight picker)
+- Draw conditions (insufficient material, threefold repetition, 50-move rule)
+- Turn management, move history (SAN), undo, and restart

@@ -1,5 +1,8 @@
 # Chess Engine
 
-**Status:** Not yet implemented (scheduled for Phase 2).
+**Status:** Implemented (Phase 2).
 
-Planned directory: `src/core/chess/`. Will integrate `chess.js` behind an internal rules interface so standard chess can operate independently and be extended or replaced later.
+- `src/core/chess/ChessEngine.ts` — internal interface decoupling UI, rules, and future AI from `chess.js`.
+- `src/core/chess/ChessJsAdapter.ts` — `chess.js` v1.4.0 adapter implementing board conversion, legal move lookup, check/checkmate, stalemate, insufficient material, threefold repetition, 50-move rule, castling, en passant, promotion, move history, undo, reset, and cloning.
+- `src/core/rules/ActionValidator.ts` — centralized validator for `move`, `undo`, and `restart` actions.
+- `src/core/state/GameController.ts` — dispatches validated actions and exposes immutable `GameState` snapshots.

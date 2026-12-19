@@ -2,17 +2,13 @@
 
 ## Status
 
-Phase 1 configures **Vitest**, **React Testing Library**, and **jsdom**.
+Phase 2 unit tests cover:
 
-- `tests/unit/app/App.test.tsx` — smoke tests confirming the Phase 1 shell renders the brand, phase badge, and architecture layer list.
+- `tests/unit/core/board.test.ts` — coordinate conversion, bounds checks, arbitrary board dimensions, immutable updates.
+- `tests/unit/core/chess.test.ts` — starting state, legal/illegal moves, castling, en passant, promotion, checkmate, stalemate, insufficient material, undo, restart.
+- `tests/unit/app/App.test.tsx` — chessboard rendering, move execution, history update, undo control.
 
 ## Commands
 
 - `npm test` — run unit and integration tests once.
 - `npm run test:watch` — run tests in watch mode.
-
-## Planned Coverage
-
-- **Phase 2:** Standard chess movement, captures, check/checkmate, stalemate, castling, en passant, promotion, draw conditions, undo/restart.
-- **Phase 3:** AI move legality, evaluation, difficulty separation, personality weighting, worker cancellation.
-- **Phase 4+:** Registries, seeded RNG reproducibility, triggers, effect/conflict resolution, infinite-loop guards, dynamic boards, interaction tests, randomized invariant tests, Playwright E2E tests.

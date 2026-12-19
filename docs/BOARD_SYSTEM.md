@@ -1,5 +1,8 @@
 # Board System
 
-**Status:** Not yet implemented (standard 8×8 board in Phase 2; variable dimensions in Phase 6).
+**Status:** Base abstraction implemented (Phase 2); dynamic resizing and special tiles scheduled for Phase 6.
 
-Planned directory: `src/core/board/`. Will provide a flexible board abstraction not hard-coded to 64 squares, supporting variable dimensions, expansion, shrinking, inaccessible squares, portals, and environmental tiles.
+- `src/types/board.ts` — `BoardDimensions`, `BoardPosition`, `BoardSquare`, and `BoardState` (keyed map, not hardcoded to 64 squares).
+- `src/core/board/coordinates.ts` — coordinate conversion and bounds helpers.
+- `src/core/board/board.ts` — immutable board creation, piece placement, lookup, and top-down ordering helpers.
+- `src/rendering/board/ChessBoard.tsx` — SVG board renderer driven by `board.dimensions`.

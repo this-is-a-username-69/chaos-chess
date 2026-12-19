@@ -1,0 +1,4 @@
+export type * from '@/types/actions';
+export type * from '@/types/board';
+export type * from '@/types/chess';
+export type * from '@/types/state';
