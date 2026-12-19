@@ -4,19 +4,11 @@ An experimental, modular chess platform combining traditional chess with extensi
 
 ## Current Development Status
 
-**Active Milestone:** Phase 3 — AI Foundation (complete)
+**Active Milestone:** Phase 4 — Chaos Framework (complete)
 
-- **Implemented:** Project foundation (Phase 1), standard 8×8 chess (Phase 2), and human vs AI with 5 difficulty levels, 7 personalities, iterative-deepening minimax + alpha-beta pruning, Web Worker execution, and cancellation (Phase 3).
-- **Not yet implemented:** Chaos framework and content (Phases 4–5), dynamic boards (Phase 6), chaos-aware AI (Phase 7), adaptive environments & polish (Phase 8), community content (Phase 9), multiplayer (Phase 10).
-
-## Technology Stack
-
-- **Frontend:** React 18, TypeScript 5, Vite 5
-- **Chess Engine:** `chess.js` behind internal `ChessEngine` interface
-- **AI Engine:** Custom TypeScript minimax + alpha-beta pruning in Web Workers
-- **Rendering:** SVG chessboard & pieces with CSS custom properties
-- **Testing:** Vitest, React Testing Library, jsdom
-- **Code Quality:** ESLint 9 (strict type-checked rules), Prettier 3
+- **Implemented:** Project foundation (Phase 1), standard 8×8 chess (Phase 2), AI foundation with Web Worker (Phase 3), and Chaos framework with seeded RNG, registries, triggers, effect/conflict resolution, loop guards, and hidden-state redaction (Phase 4).
+- **Not yet implemented:** Chaos content (Phase 5), dynamic boards (Phase 6), chaos-aware AI (Phase 7), adaptive environments & polish (Phase 8), community content (Phase 9), multiplayer (Phase 10).
+- **Deferred improvements:** Tracked in [To Be Fixed](docs/TO_BE_FIXED.md).
 
 ## Commands
 

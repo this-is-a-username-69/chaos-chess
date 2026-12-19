@@ -2,12 +2,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '@/app/App';
 
-describe('App (Phase 3 chess + AI UI)', () => {
+describe('App (Phase 4 chess + AI UI)', () => {
   it('renders the chessboard, AI settings, controls, and turn status', () => {
     render(<App />);
 
     expect(screen.getByText('Chaos Chess')).toBeInTheDocument();
-    expect(screen.getByText(/Phase 3/i)).toBeInTheDocument();
+    expect(screen.getByText(/Phase 4/i)).toBeInTheDocument();
     expect(screen.getByRole('grid', { name: /chessboard/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/play vs ai/i)).toBeChecked();
     expect(screen.getByLabelText(/difficulty/i)).toBeInTheDocument();
