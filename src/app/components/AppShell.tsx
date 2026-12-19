@@ -14,12 +14,12 @@ export function AppShell({ children }: AppShellProps) {
           </span>
           <span className="app-brand-name">Chaos Chess</span>
         </div>
-        <span className="phase-badge">Phase 4 &middot; Chaos Framework</span>
+        <span className="phase-badge">Phase 5 &middot; Chaos Content</span>
       </header>
       <main className="app-main">{children}</main>
       <footer className="app-footer">
         <span>
-          Standard chess + AI + Chaos framework active. Chaos content scheduled for Phase 5.
+          Standard chess + AI + Chaos content active. Dynamic boards scheduled for Phase 6.
         </span>
       </footer>
     </div>

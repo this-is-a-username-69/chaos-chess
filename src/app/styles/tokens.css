@@ -26,3 +26,27 @@
   --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
+
+:root[data-environment='ice'] {
+  --bg-canvas: #0b1622;
+  --bg-surface: #102133;
+  --bg-surface-elevated: #162c42;
+  --border-subtle: #274866;
+  --accent-primary: #67d7ff;
+  --accent-soft: rgba(103, 215, 255, 0.16);
+  --board-light: #3a607a;
+  --board-dark: #1d354a;
+  --board-selected: #2ca8d8;
+}
+
+:root[data-environment='fire'] {
+  --bg-canvas: #19100e;
+  --bg-surface: #261612;
+  --bg-surface-elevated: #331d17;
+  --border-subtle: #542d22;
+  --accent-primary: #ff9457;
+  --accent-soft: rgba(255, 148, 87, 0.16);
+  --board-light: #693b2d;
+  --board-dark: #381e17;
+  --board-selected: #d9643a;
+}

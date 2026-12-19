@@ -1,22 +1,25 @@
 # Changelog
 
+## 0.5.0 — Phase 5: Chaos Content
+
+### Added
+
+- 5 events (`Solar Flare`, `Cold Snap`, `Arcane Surge`, `Hidden Omen`, `Aftershock`), 5 abilities (`Frost Ward`, `Blink Step`, `Iron Resolve`, `Overclock`, `Cleansing Pulse`), 4 starter cards (`Ember Scroll`, `Glacier Veil`, `Phase Cloak`, `Chaos Spark`), and 2 themed environments (`Ice`, `Fire`).
+- `registerStandardChaosContent` bootstrap helper and `VictoryEvaluator` (`Center Throne` objective with checkmate priority).
+- `ChaosPanel` UI, `data-environment` CSS themes, and live Chaos turn integration in `HomePage`.
+- Unit tests in `tests/unit/chaos/content.test.ts` and updated `App.test.tsx`.
+
 ## 0.4.0 — Phase 4: Chaos Framework
 
 ### Added
 
-- Chaos domain types (`src/types/chaos.ts`).
-- `SeededRandom` deterministic PRNG (Mulberry32) with snapshot/restore.
-- Generic `MechanicRegistry<T>` and `ChaosRegistries` (`events`, `abilities`, `cards`).
-- `ConflictResolver` (`override`, `stack`, `ignore`, `replace_by_priority`) and priority-ordered `EffectResolver` with duration expiry and max-effect cap.
-- `TriggerManager` with chain-depth cap and `ChaosEngine` with hidden event queue, cycle-safe event chains, and `getPublicState()` redaction.
-- Deferred backlog file `docs/TO_BE_FIXED.md`.
-- Unit tests in `tests/unit/chaos/chaos.test.ts`.
+- Chaos types, `SeededRandom`, `MechanicRegistry`, `ConflictResolver`, `EffectResolver`, `TriggerManager`, `ChaosEngine`, and `docs/TO_BE_FIXED.md`.
 
 ## 0.3.0 — Phase 3: AI Foundation
 
 ### Added
 
-- AI domain types, 5 difficulties, 7 personalities, `ActionGenerator`, `PositionEvaluator`, `MinimaxSearch`, `DecisionController`, Web Worker execution, and UI settings.
+- AI types, 5 difficulties, 7 personalities, `ActionGenerator`, `PositionEvaluator`, `MinimaxSearch`, `DecisionController`, Web Worker execution, and UI settings.
 
 ## 0.2.0 — Phase 2: Standard Chess Foundation
 

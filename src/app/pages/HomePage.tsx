@@ -1,11 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AiWorkerClient } from '@/ai/workers/AiWorkerClient';
 import { AiSettingsPanel } from '@/app/components/AiSettingsPanel';
+import { ChaosPanel } from '@/app/components/ChaosPanel';
 import { MoveHistory } from '@/app/components/MoveHistory';
 import { PromotionPicker } from '@/app/components/PromotionPicker';
+import type { EnvironmentId } from '@/core/chaos/environments/standardEnvironments';
+import { ChaosEngine } from '@/core/chaos/events/ChaosEngine';
+import { registerStandardChaosContent } from '@/core/chaos/registerStandardContent';
+import { evaluateVictory, type VictoryOutcome } from '@/core/rules/VictoryEvaluator';
 import { GameController } from '@/core/state/GameController';
 import { ChessBoard } from '@/rendering/board/ChessBoard';
-import type { AiMatchSettings, GameState, LegalMove, PromotionPieceType } from '@/types';
+import type {
+  AiMatchSettings,
+  GameState,
+  LegalMove,
+  PromotionPieceType,
+  PublicChaosState,
+} from '@/types';
 
 interface PendingPromotion {
   from: string;
@@ -19,8 +30,8 @@ const DEFAULT_AI_SETTINGS: AiMatchSettings = {
   personality: 'balanced',
 };
 
-function findCheckedKingSquare(state: GameState): string | null {
-  if (state.status.phase !== 'active' || !state.status.inCheck) return null;
+function findCheckedKingSquare(state: GameState, outcome: VictoryOutcome): string | null {
+  if (outcome.phase !== 'active' || !outcome.inCheck) return null;
   for (const square of Object.values(state.board.squares)) {
     if (square.piece?.type === 'k' && square.piece.color === state.turn) {
       return square.id;
@@ -29,15 +40,19 @@ function findCheckedKingSquare(state: GameState): string | null {
   return null;
 }
 
-function formatStatus(state: GameState): string {
+function formatStatus(state: GameState, outcome: VictoryOutcome): string {
   const turnLabel = state.turn === 'w' ? 'White' : 'Black';
-  if (state.status.phase === 'active') {
-    return state.status.inCheck ? `${turnLabel} to move — Check!` : `${turnLabel} to move`;
+  if (outcome.phase === 'active') {
+    return outcome.inCheck ? `${turnLabel} to move — Check!` : `${turnLabel} to move`;
   }
-  switch (state.status.reason) {
+  switch (outcome.reason) {
     case 'checkmate': {
-      const winner = state.status.winner === 'w' ? 'White' : 'Black';
+      const winner = outcome.winner === 'w' ? 'White' : 'Black';
       return `Checkmate — ${winner} wins`;
+    }
+    case 'center_throne': {
+      const winner = outcome.winner === 'w' ? 'White' : 'Black';
+      return `Center Throne — ${winner} wins`;
     }
     case 'stalemate':
       return 'Draw — Stalemate';
@@ -52,20 +67,44 @@ function formatStatus(state: GameState): string {
   }
 }
 
+function createInitializedChaosEngine(): ChaosEngine {
+  const engine = new ChaosEngine({ seed: 2026 });
+  registerStandardChaosContent(engine);
+  return engine;
+}
+
 export function HomePage() {
   const controllerRef = useRef<GameController | null>(null);
   controllerRef.current ??= new GameController();
   const controller = controllerRef.current;
 
+  const chaosRef = useRef<ChaosEngine | null>(null);
+  chaosRef.current ??= createInitializedChaosEngine();
+  const chaos = chaosRef.current;
+
   const aiClientRef = useRef<AiWorkerClient | null>(null);
 
   const [gameState, setGameState] = useState<GameState>(() => controller.getState());
+  const [chaosEnabled, setChaosEnabled] = useState(true);
+  const [environment, setEnvironment] = useState<EnvironmentId>('default');
+  const [chaosState, setChaosState] = useState<PublicChaosState>(() => chaos.getPublicState());
   const [aiSettings, setAiSettings] = useState<AiMatchSettings>(DEFAULT_AI_SETTINGS);
   const [aiThinking, setAiThinking] = useState(false);
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const [legalMoves, setLegalMoves] = useState<readonly LegalMove[]>([]);
   const [pendingPromotion, setPendingPromotion] = useState<PendingPromotion | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const outcome = useMemo(
+    () => evaluateVictory(gameState.status, gameState.board, chaosEnabled),
+    [gameState.status, gameState.board, chaosEnabled],
+  );
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-environment', environment);
+    chaos.setEnvironment(environment === 'default' ? null : environment);
+    setChaosState(chaos.getPublicState());
+  }, [chaos, environment]);
 
   useEffect(() => {
     const client = new AiWorkerClient();
@@ -81,7 +120,7 @@ export function HomePage() {
     if (
       !client ||
       !aiSettings.enabled ||
-      gameState.status.phase !== 'active' ||
+      outcome.phase !== 'active' ||
       gameState.turn !== aiSettings.aiColor
     ) {
       setAiThinking(false);
@@ -101,10 +140,15 @@ export function HomePage() {
         if (!active || result.cancelled || !result.action) return;
         const dispatchResult = controller.dispatch(result.action);
         if (dispatchResult.ok) {
+          const next = controller.getState();
+          if (chaosEnabled) {
+            chaos.advanceTurn(next.history.length, next.turn);
+            setChaosState(chaos.getPublicState());
+          }
           setErrorMessage(null);
           setSelectedSquare(null);
           setLegalMoves([]);
-          setGameState(controller.getState());
+          setGameState(next);
         } else {
           setErrorMessage(dispatchResult.error);
         }
@@ -117,11 +161,14 @@ export function HomePage() {
       active = false;
       client.cancel();
     };
-  }, [aiSettings, controller, gameState.fen, gameState.status.phase, gameState.turn]);
+  }, [aiSettings, chaos, chaosEnabled, controller, gameState.fen, gameState.turn, outcome.phase]);
 
   const lastMove = gameState.history[gameState.history.length - 1] ?? null;
-  const checkedSquare = useMemo(() => findCheckedKingSquare(gameState), [gameState]);
-  const statusText = useMemo(() => formatStatus(gameState), [gameState]);
+  const checkedSquare = useMemo(
+    () => findCheckedKingSquare(gameState, outcome),
+    [gameState, outcome],
+  );
+  const statusText = useMemo(() => formatStatus(gameState, outcome), [gameState, outcome]);
 
   const clearSelection = () => {
     setSelectedSquare(null);
@@ -137,14 +184,19 @@ export function HomePage() {
       setErrorMessage(result.error);
       return;
     }
+    const next = controller.getState();
+    if (chaosEnabled) {
+      chaos.advanceTurn(next.history.length, next.turn);
+      setChaosState(chaos.getPublicState());
+    }
     setErrorMessage(null);
     setPendingPromotion(null);
     clearSelection();
-    setGameState(controller.getState());
+    setGameState(next);
   };
 
   const handleSquareClick = (squareId: string) => {
-    if (gameState.status.phase === 'over' || pendingPromotion || aiThinking) return;
+    if (outcome.phase === 'over' || pendingPromotion || aiThinking) return;
     if (aiSettings.enabled && gameState.turn === aiSettings.aiColor) return;
 
     if (selectedSquare) {
@@ -183,7 +235,6 @@ export function HomePage() {
       return;
     }
 
-    // In vs AI mode, revert back to human's turn when possible
     if (aiSettings.enabled && controller.getState().turn === aiSettings.aiColor) {
       controller.dispatch({ type: 'undo' });
     }
@@ -202,14 +253,30 @@ export function HomePage() {
       setErrorMessage(result.error);
       return;
     }
+    chaos.reset(2026);
+    registerStandardChaosContent(chaos);
+    chaos.setEnvironment(environment === 'default' ? null : environment);
+    setChaosState(chaos.getPublicState());
     setErrorMessage(null);
     setPendingPromotion(null);
     clearSelection();
     setGameState(controller.getState());
   };
 
+  const handleActivateAbility = (abilityId: string) => {
+    if (!chaosEnabled || outcome.phase === 'over') return;
+    chaos.activateAbility(abilityId, gameState.history.length, gameState.turn);
+    setChaosState(chaos.getPublicState());
+  };
+
+  const handlePlayCard = (cardId: string) => {
+    if (!chaosEnabled || outcome.phase === 'over') return;
+    chaos.playCard(cardId, gameState.history.length, gameState.turn);
+    setChaosState(chaos.getPublicState());
+  };
+
   return (
-    <section className="game-layout" aria-label="Standard chess match">
+    <section className="game-layout" aria-label="Chaos Chess match">
       <div className="board-column">
         <div className="status-banner" role="status" aria-live="polite">
           <span className={`turn-dot ${gameState.turn === 'w' ? 'turn-dot--w' : 'turn-dot--b'}`} />
@@ -233,6 +300,17 @@ export function HomePage() {
       </div>
 
       <aside className="side-panel">
+        <ChaosPanel
+          enabled={chaosEnabled}
+          environment={environment}
+          chaosState={chaosState}
+          disabled={outcome.phase === 'over'}
+          onToggle={setChaosEnabled}
+          onEnvironmentChange={setEnvironment}
+          onActivateAbility={handleActivateAbility}
+          onPlayCard={handlePlayCard}
+        />
+
         <AiSettingsPanel
           settings={aiSettings}
           thinking={aiThinking}

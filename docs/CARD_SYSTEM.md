@@ -1,5 +1,6 @@
 # Card System
 
-**Status:** Not yet implemented (scheduled for Phase 5).
+**Status:** Starter cards implemented (Phase 5).
 
-Planned directory: `src/core/chaos/cards/`. Cards will define activation conditions, targeting, effects, duration, restrictions, and visibility, resolving strictly through the shared effect-resolution pipeline.
+- `src/core/chaos/cards/standardCards.ts` — 4 starter cards (`Ember Scroll`, `Glacier Veil`, `Phase Cloak`, `Chaos Spark`).
+- All cards resolve strictly through `ChaosEngine.playCard()` → `EffectResolver.applyBatch()`, sharing priority, conflict resolution, duration expiry, and event chaining (`Chaos Spark` chains into `Solar Flare`).

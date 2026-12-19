@@ -4,10 +4,10 @@ An experimental, modular chess platform combining traditional chess with extensi
 
 ## Current Development Status
 
-**Active Milestone:** Phase 4 — Chaos Framework (complete)
+**Active Milestone:** Phase 5 — Chaos Content (complete)
 
-- **Implemented:** Project foundation (Phase 1), standard 8×8 chess (Phase 2), AI foundation with Web Worker (Phase 3), and Chaos framework with seeded RNG, registries, triggers, effect/conflict resolution, loop guards, and hidden-state redaction (Phase 4).
-- **Not yet implemented:** Chaos content (Phase 5), dynamic boards (Phase 6), chaos-aware AI (Phase 7), adaptive environments & polish (Phase 8), community content (Phase 9), multiplayer (Phase 10).
+- **Implemented:** Project foundation (Phase 1), standard 8×8 chess (Phase 2), AI foundation with Web Worker (Phase 3), Chaos framework (Phase 4), and first playable Chaos Chess mode with 5 events, 5 abilities, 4 starter cards, Ice/Fire environments, hidden future omen, event chaining, and Center Throne objective victory (Phase 5).
+- **Not yet implemented:** Dynamic boards (Phase 6), chaos-aware AI (Phase 7), adaptive environments & polish (Phase 8), community content (Phase 9), multiplayer (Phase 10).
 - **Deferred improvements:** Tracked in [To Be Fixed](docs/TO_BE_FIXED.md).
 
 ## Commands

@@ -1,9 +1,13 @@
 # Chaos Engine
 
-**Status:** Framework implemented (Phase 4); initial mechanic content scheduled for Phase 5.
+**Status:** Framework (Phase 4) + standard content pack (Phase 5) implemented.
 
-- `src/types/chaos.ts` — categories, visibility (`public` / `hidden`), trigger types, conflict strategies, effect payloads, event/ability/card definitions, history entries, and `PublicChaosState`.
-- `src/core/chaos/SeededRandom.ts` — deterministic, serializable Mulberry32 PRNG.
-- `src/core/chaos/registry/MechanicRegistry.ts` — generic `MechanicRegistry<T>` and `ChaosRegistries` (`events`, `abilities`, `cards`) preventing duplicate IDs.
-- `src/core/chaos/triggers/TriggerManager.ts` — evaluates `turn_based`, `conditional`, `event_chain`, and `environmental` triggers with chain-depth cap.
-- `src/core/chaos/events/ChaosEngine.ts` — orchestrates registries, RNG, hidden delayed queue, turn advancement, ability/card activation, cycle-safe event chains, and `getPublicState()` redaction (hidden future events and hidden effects are never leaked to UI or AI).
+- `src/core/chaos/SeededRandom.ts` — deterministic Mulberry32 PRNG.
+- `src/core/chaos/registry/MechanicRegistry.ts` — generic registry bundle (`events`, `abilities`, `cards`).
+- `src/core/chaos/triggers/TriggerManager.ts` — trigger evaluation with chain-depth cap.
+- `src/core/chaos/events/ChaosEngine.ts` — turn advancement, ability/card activation, cycle-safe chaining, hidden queue, and `getPublicState()` redaction.
+- `src/core/chaos/events/standardEvents.ts` — 5 events (`Solar Flare`, `Cold Snap`, `Arcane Surge`, `Hidden Omen`, `Aftershock`).
+- `src/core/chaos/abilities/standardAbilities.ts` — 5 abilities (`Frost Ward`, `Blink Step`, `Iron Resolve`, `Overclock`, `Cleansing Pulse`).
+- `src/core/chaos/cards/standardCards.ts` — 4 cards (`Ember Scroll`, `Glacier Veil`, `Phase Cloak`, `Chaos Spark`).
+- `src/core/chaos/environments/standardEnvironments.ts` — `Classic`, `Ice`, `Fire`.
+- `src/core/chaos/registerStandardContent.ts` — content registration bootstrap.

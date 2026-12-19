@@ -1,14 +1,6 @@
 # Game Rules
 
-**Status:** Standard chess ruleset implemented (Phase 2). Chaos and alternative victory conditions are scheduled for Phases 4–6.
+**Status:** Standard chess (Phase 2) + Chaos mode with Center Throne objective (Phase 5) implemented.
 
-Implemented standard rules:
-
-- 8×8 board, King/Queen/Rook/Bishop/Knight/Pawn
-- Legal movement and captures
-- Check, checkmate, stalemate
-- Castling (kingside and queenside)
-- En passant
-- Pawn promotion (Queen, Rook, Bishop, Knight picker)
-- Draw conditions (insufficient material, threefold repetition, 50-move rule)
-- Turn management, move history (SAN), undo, and restart
+- **Standard chess:** 8×8 board, legal moves, captures, check/checkmate, stalemate, castling, en passant, promotion, draws, undo, restart.
+- **Alternative victory (`src/core/rules/VictoryEvaluator.ts`):** When Chaos Mode is enabled, a King reaching a center square (`d4`, `e4`, `d5`, `e5` on 8×8) wins by **Center Throne**. Standard checkmate/game-over outcomes take priority over Center Throne.
