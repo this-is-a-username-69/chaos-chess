@@ -1,13 +1,16 @@
 # Chaos Chess
 
-An experimental, modular chess platform combining traditional chess with extensible chaos mechanics, special abilities, dynamic board dimensions, environmental effects, cards, and AI opponents.
+An experimental, modular chess platform combining traditional chess with extensible chaos mechanics, special abilities, dynamic board dimensions, environmental effects, cards, declarative community packs, AI opponents, and an authoritative multiplayer room protocol.
 
 ## Current Development Status
 
-**Active Milestone:** Phase 6 — Dynamic Board System (complete)
+**Release:** `v1.0.0` — Phases 1–10 Complete
 
-- **Implemented:** Project foundation (Phase 1), standard 8×8 chess (Phase 2), AI foundation with Web Worker (Phase 3), Chaos framework (Phase 4), Chaos content & playable Chaos Mode (Phase 5), and dynamic board system with presets (`6×6`, `10×8`, `Portal Arena`), runtime expand/shrink, void/fire/ice/portal tiles (Phase 6).
-- **Not yet implemented:** Chaos-aware AI (Phase 7), adaptive environments & polish (Phase 8), community content (Phase 9), multiplayer (Phase 10).
+- **Phases 1–6:** Project foundation, standard 8×8 chess, AI foundation (Web Worker), Chaos framework, Chaos content & modes, dynamic boards (`6×6`, `10×8`, `Portal Arena`, runtime expand/shrink, void/fire/ice/portal tiles).
+- **Phase 7:** Chaos-aware AI (`ChaosEvaluator`, `ChaosDecisionAdvisor`).
+- **Phase 8:** Visual polish & accessibility (`SoundManager`, `EventToast`, `SettingsBar`, high-contrast & reduced-motion toggles).
+- **Phase 9:** Sandboxed declarative community content (`MechanicSchema`, `MechanicValidator`, `MechanicLoader`, `CommunityPackPanel`).
+- **Phase 10:** Multiplayer protocol & authoritative local room server (`protocol.ts`, `LocalRoomServer`, `MultiplayerPanel`).
 - **Deferred improvements:** Tracked in [To Be Fixed](docs/TO_BE_FIXED.md).
 
 ## Commands

@@ -1,18 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChaosDecisionAdvisor } from '@/ai/agents/ChaosDecisionAdvisor';
+import { AI_PERSONALITIES } from '@/ai/personalities/profiles';
 import { AiWorkerClient } from '@/ai/workers/AiWorkerClient';
 import { AiSettingsPanel } from '@/app/components/AiSettingsPanel';
 import { BoardPresetPanel } from '@/app/components/BoardPresetPanel';
 import { ChaosPanel } from '@/app/components/ChaosPanel';
+import { CommunityPackPanel } from '@/app/components/CommunityPackPanel';
+import { EventToast } from '@/app/components/EventToast';
 import { MoveHistory } from '@/app/components/MoveHistory';
+import { MultiplayerPanel } from '@/app/components/MultiplayerPanel';
 import { PromotionPicker } from '@/app/components/PromotionPicker';
+import { SettingsBar } from '@/app/components/SettingsBar';
 import { BOARD_PRESETS, type BoardPresetId } from '@/core/board/boardOps';
 import { DynamicBoardEngine } from '@/core/board/DynamicBoardEngine';
+import { loadCustomMechanicPackJson } from '@/core/chaos/community/MechanicLoader';
 import type { EnvironmentId } from '@/core/chaos/environments/standardEnvironments';
 import { ChaosEngine } from '@/core/chaos/events/ChaosEngine';
 import { registerStandardChaosContent } from '@/core/chaos/registerStandardContent';
 import { evaluateVictory, type VictoryOutcome } from '@/core/rules/VictoryEvaluator';
 import { GameController } from '@/core/state/GameController';
 import { ChessBoard } from '@/rendering/board/ChessBoard';
+import { SoundManager } from '@/services/audio/SoundManager';
+import { LocalRoomServer } from '@/services/multiplayer/LocalRoomServer';
 import type {
   AiMatchSettings,
   BoardState,
@@ -96,6 +105,18 @@ export function HomePage() {
   chaosRef.current ??= createInitializedChaosEngine();
   const chaos = chaosRef.current;
 
+  const advisorRef = useRef<ChaosDecisionAdvisor | null>(null);
+  advisorRef.current ??= new ChaosDecisionAdvisor();
+  const advisor = advisorRef.current;
+
+  const soundRef = useRef<SoundManager | null>(null);
+  soundRef.current ??= new SoundManager();
+  const sound = soundRef.current;
+
+  const roomServerRef = useRef<LocalRoomServer | null>(null);
+  roomServerRef.current ??= new LocalRoomServer();
+  const roomServer = roomServerRef.current;
+
   const aiClientRef = useRef<AiWorkerClient | null>(null);
 
   const [presetId, setPresetId] = useState<BoardPresetId>('standard-8x8');
@@ -115,6 +136,10 @@ export function HomePage() {
   const [legalMoves, setLegalMoves] = useState<readonly LegalMove[]>([]);
   const [pendingPromotion, setPendingPromotion] = useState<PendingPromotion | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [soundMuted, setSoundMuted] = useState(false);
+  const [highContrast, setHighContrast] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
   const dynamicBoard = useMemo(
     () => (dynamicVersion >= 0 ? dynamicEngine.getBoard() : dynamicEngine.getBoard()),
@@ -137,6 +162,18 @@ export function HomePage() {
     chaos.setEnvironment(environment === 'default' ? null : environment);
     setChaosState(chaos.getPublicState());
   }, [chaos, environment]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-contrast', highContrast ? 'high' : 'normal');
+  }, [highContrast]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-reduced-motion', reducedMotion ? 'true' : 'false');
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    sound.setMuted(soundMuted);
+  }, [sound, soundMuted]);
 
   useEffect(() => {
     const client = new AiWorkerClient();
@@ -174,8 +211,27 @@ export function HomePage() {
         const dispatchResult = controller.dispatch(result.action);
         if (dispatchResult.ok) {
           const next = controller.getState();
+          sound.play('move');
           if (chaosEnabled) {
-            chaos.advanceTurn(next.history.length, next.turn);
+            const fired = chaos.advanceTurn(next.history.length, next.turn);
+            const rec = advisor.recommend(
+              chaos.getPublicState(),
+              aiSettings.aiColor,
+              aiSettings.difficulty,
+              AI_PERSONALITIES[aiSettings.personality],
+            );
+            if (rec) {
+              if (rec.kind === 'ability') {
+                chaos.activateAbility(rec.id, next.history.length, aiSettings.aiColor);
+              } else {
+                chaos.playCard(rec.id, next.history.length, aiSettings.aiColor);
+              }
+            }
+            const firstPublic = fired.find((entry) => entry.visibility === 'public');
+            if (firstPublic) {
+              setToastMessage(`Chaos event: ${firstPublic.sourceId}`);
+              sound.play('chaos');
+            }
             setChaosState(chaos.getPublicState());
           }
           setErrorMessage(null);
@@ -195,6 +251,7 @@ export function HomePage() {
       client.cancel();
     };
   }, [
+    advisor,
     aiSettings,
     chaos,
     chaosEnabled,
@@ -203,6 +260,7 @@ export function HomePage() {
     gameState.turn,
     isDynamic,
     outcome.phase,
+    sound,
   ]);
 
   const lastMove = activeHistory[activeHistory.length - 1] ?? null;
@@ -235,6 +293,7 @@ export function HomePage() {
         setErrorMessage(result.error);
         return;
       }
+      sound.play('move');
       if (chaosEnabled) {
         chaos.advanceTurn(dynamicEngine.getHistory().length, dynamicEngine.getTurn());
         setChaosState(chaos.getPublicState());
@@ -252,8 +311,14 @@ export function HomePage() {
       return;
     }
     const next = controller.getState();
+    sound.play(next.status.phase === 'over' ? 'victory' : 'move');
     if (chaosEnabled) {
-      chaos.advanceTurn(next.history.length, next.turn);
+      const fired = chaos.advanceTurn(next.history.length, next.turn);
+      const firstPublic = fired.find((entry) => entry.visibility === 'public');
+      if (firstPublic) {
+        setToastMessage(`Chaos event: ${firstPublic.sourceId}`);
+        sound.play('chaos');
+      }
       setChaosState(chaos.getPublicState());
     }
     setErrorMessage(null);
@@ -375,13 +440,26 @@ export function HomePage() {
   const handleActivateAbility = (abilityId: string) => {
     if (!chaosEnabled || outcome.phase === 'over') return;
     chaos.activateAbility(abilityId, activeHistory.length, activeTurn);
+    sound.play('chaos');
     setChaosState(chaos.getPublicState());
   };
 
   const handlePlayCard = (cardId: string) => {
     if (!chaosEnabled || outcome.phase === 'over') return;
     chaos.playCard(cardId, activeHistory.length, activeTurn);
+    sound.play('chaos');
     setChaosState(chaos.getPublicState());
+  };
+
+  const handleImportPack = (rawJson: string): string => {
+    const result = loadCustomMechanicPackJson(chaos, rawJson);
+    if (!result.ok) {
+      return `Invalid pack: ${result.errors[0] ?? 'Unknown error'}`;
+    }
+    setToastMessage(
+      `Imported ${String(result.registeredEvents)} event(s), ${String(result.registeredAbilities)} ability(ies).`,
+    );
+    return `Imported ${String(result.registeredEvents)} event(s), ${String(result.registeredAbilities)} ability(ies).`;
   };
 
   return (
@@ -391,6 +469,21 @@ export function HomePage() {
           <span className={`turn-dot ${activeTurn === 'w' ? 'turn-dot--w' : 'turn-dot--b'}`} />
           <span>{statusText}</span>
         </div>
+
+        <SettingsBar
+          soundMuted={soundMuted}
+          highContrast={highContrast}
+          reducedMotion={reducedMotion}
+          onToggleSound={() => {
+            setSoundMuted((m) => !m);
+          }}
+          onToggleHighContrast={() => {
+            setHighContrast((c) => !c);
+          }}
+          onToggleReducedMotion={() => {
+            setReducedMotion((r) => !r);
+          }}
+        />
 
         <ChessBoard
           board={activeBoard}
@@ -456,6 +549,10 @@ export function HomePage() {
           </div>
         </div>
 
+        <CommunityPackPanel onImportJson={handleImportPack} />
+
+        <MultiplayerPanel server={roomServer} onSyncStatus={setToastMessage} />
+
         <MoveHistory history={activeHistory} />
       </aside>
 
@@ -470,6 +567,13 @@ export function HomePage() {
           }}
         />
       )}
+
+      <EventToast
+        message={toastMessage}
+        onDismiss={() => {
+          setToastMessage(null);
+        }}
+      />
     </section>
   );
 }

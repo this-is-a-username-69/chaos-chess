@@ -1,41 +1,43 @@
 # Changelog
 
+## 1.0.0 — Phases 7–10 Complete
+
+### Added (Phase 10: Multiplayer)
+
+- Typed WS-ready protocol (`src/services/multiplayer/protocol.ts`), server-authoritative `LocalRoomServer` (rooms, turn enforcement, action validation, reconnect tokens), and `MultiplayerPanel`.
+
+### Added (Phase 9: Community Content)
+
+- Declarative JSON schema (`MechanicSchema.ts`), strict validator rejecting executable keys (`MechanicValidator.ts`), sandboxed `MechanicLoader.ts`, and `CommunityPackPanel` import/export UI.
+
+### Added (Phase 8: Visual Polish & Accessibility)
+
+- Web Audio API `SoundManager` with mute toggle, `EventToast`, `SettingsBar`, high-contrast theme, and reduced-motion override.
+
+### Added (Phase 7: Chaos-Aware AI)
+
+- `ChaosEvaluator` (public chaos effects, hidden-event risk, Center Throne objective, dynamic tiles) and `ChaosDecisionAdvisor` (difficulty/personality-gated ability/card advice).
+
 ## 0.6.0 — Phase 6: Dynamic Board System
 
-### Added
-
-- `TileType` (`normal`, `fire`, `ice`, `portal`, `void`) and `portalTargetId` on `BoardSquare`.
-- `boardOps.ts` (`setTileType`, `linkPortals`, `resizeBoard`, and 4 presets: `Standard 8×8`, `Mini 6×6`, `Grand 10×8`, `Portal Arena 8×8`).
-- `dynamicMoves.ts` dimension-agnostic move generator and `DynamicBoardEngine` with portal teleportation, runtime resize, undo, and reset.
-- `BoardPresetPanel` UI and dynamic tile rendering in `ChessBoard.tsx`.
-- Unit tests in `tests/unit/core/dynamicBoard.test.ts` and updated `App.test.tsx`.
+- `TileType`, `boardOps.ts`, `dynamicMoves.ts`, `DynamicBoardEngine`, `BoardPresetPanel`, dynamic SVG tiles.
 
 ## 0.5.0 — Phase 5: Chaos Content
 
-### Added
-
-- 5 events, 5 abilities, 4 starter cards, `Ice`/`Fire` environments, `Center Throne` objective victory, and `ChaosPanel` UI.
+- 5 events, 5 abilities, 4 cards, `Ice`/`Fire` environments, `Center Throne` objective victory, `ChaosPanel`.
 
 ## 0.4.0 — Phase 4: Chaos Framework
 
-### Added
-
-- Chaos types, `SeededRandom`, `MechanicRegistry`, `ConflictResolver`, `EffectResolver`, `TriggerManager`, `ChaosEngine`, and `docs/TO_BE_FIXED.md`.
+- Chaos types, `SeededRandom`, `MechanicRegistry`, `ConflictResolver`, `EffectResolver`, `TriggerManager`, `ChaosEngine`, `docs/TO_BE_FIXED.md`.
 
 ## 0.3.0 — Phase 3: AI Foundation
 
-### Added
-
-- AI types, 5 difficulties, 7 personalities, `ActionGenerator`, `PositionEvaluator`, `MinimaxSearch`, `DecisionController`, Web Worker execution.
+- 5 difficulties, 7 personalities, `ActionGenerator`, `PositionEvaluator`, `MinimaxSearch`, `DecisionController`, Web Worker execution.
 
 ## 0.2.0 — Phase 2: Standard Chess Foundation
 
-### Added
-
-- `chess.js` v1.4.0 adapter, variable-dimension board helpers, `ActionValidator`, `GameController`, SVG board/pieces, promotion picker, move history, undo/restart.
+- `chess.js` v1.4.0 adapter, variable-dimension board helpers, `ActionValidator`, `GameController`, SVG board/pieces, promotion picker, history, undo/restart.
 
 ## 0.1.0 — Phase 1: Project Initialization
-
-### Added
 
 - Vite 5, React 18, strict TypeScript 5, ESLint 9, Prettier 3, Vitest, directory structure, and docs.

@@ -2,25 +2,31 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '@/app/App';
 
-describe('App (Phase 6 Dynamic Board UI)', () => {
-  it('renders the chessboard, board presets, chaos controls, and AI settings', () => {
+describe('App (Chaos Chess v1.0 — Phases 1-10)', () => {
+  it('renders board, presets, chaos, AI, accessibility, community pack, and multiplayer lobby', () => {
     render(<App />);
 
     expect(screen.getByText('Chaos Chess')).toBeInTheDocument();
-    expect(screen.getByText(/Phase 6/i)).toBeInTheDocument();
+    expect(screen.getByText(/v1\.0/i)).toBeInTheDocument();
     expect(screen.getByRole('grid', { name: /chessboard 8x8/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/layout/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/enable chaos/i)).toBeChecked();
+    expect(screen.getByRole('button', { name: /sound:/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /high contrast:/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Load Sample' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create Room' })).toBeInTheDocument();
   });
 
-  it('switches to Mini 6x6 dynamic board and expands dimensions', () => {
+  it('imports a valid community mechanic pack and creates a multiplayer room', () => {
     render(<App />);
 
-    fireEvent.change(screen.getByLabelText(/layout/i), { target: { value: 'mini-6x6' } });
-    expect(screen.getByRole('grid', { name: /chessboard 6x6/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Load Sample' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    expect(
+      screen.getAllByText(/Imported 1 event\(s\), 1 ability\(ies\)\./i).length,
+    ).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Expand +1' }));
-    expect(screen.getByRole('grid', { name: /chessboard 7x7/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Create Room' }));
+    expect(screen.getAllByText(/CC-1001/i).length).toBeGreaterThan(0);
   });
 
   it('triggers AI response after human move on standard 8x8', async () => {

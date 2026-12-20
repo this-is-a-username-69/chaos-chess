@@ -50,3 +50,17 @@
   --board-dark: #381e17;
   --board-selected: #d9643a;
 }
+
+:root[data-contrast='high'] {
+  --bg-canvas: #000000;
+  --bg-surface: #0a0a0a;
+  --bg-surface-elevated: #141414;
+  --border-subtle: #ffffff;
+  --text-primary: #ffffff;
+  --text-secondary: #e5e5e5;
+  --accent-primary: #ffe600;
+  --board-light: #e5e7eb;
+  --board-dark: #111827;
+  --board-selected: #00e5ff;
+  --board-check: #ff1744;
+}
