@@ -38,7 +38,7 @@ export function ChessBoard({
         viewBox={`0 0 ${String(width)} ${String(height)}`}
         className="chess-board"
         role="grid"
-        aria-label="Chessboard"
+        aria-label={`Chessboard ${String(files)}x${String(ranks)}`}
       >
         {squares.map((square) => {
           const { file, rank } = square.position;
@@ -49,24 +49,57 @@ export function ChessBoard({
           const isLastMove = lastMove?.from === square.id || lastMove?.to === square.id;
           const isChecked = checkedSquare === square.id;
           const targetMove = legalMoveTargets.get(square.id);
+          const isVoid = !square.accessible || square.tileType === 'void';
 
           let fill = isLight ? 'var(--board-light)' : 'var(--board-dark)';
-          if (isLastMove) fill = isLight ? 'var(--board-last-light)' : 'var(--board-last-dark)';
-          if (isSelected) fill = 'var(--board-selected)';
-          if (isChecked) fill = 'var(--board-check)';
+          if (isVoid) fill = '#090b0f';
+          else if (square.tileType === 'fire') fill = '#6b2f1f';
+          else if (square.tileType === 'ice') fill = '#20526b';
+          else if (square.tileType === 'portal') fill = '#3e2d6b';
+
+          if (!isVoid && isLastMove) {
+            fill = isLight ? 'var(--board-last-light)' : 'var(--board-last-dark)';
+          }
+          if (!isVoid && isSelected) fill = 'var(--board-selected)';
+          if (!isVoid && isChecked) fill = 'var(--board-check)';
 
           return (
             <g
               key={square.id}
               data-square={square.id}
+              data-tile={square.tileType ?? 'normal'}
               role="gridcell"
               aria-label={`Square ${square.id}`}
-              className="board-square"
+              className={isVoid ? 'board-square board-square--void' : 'board-square'}
               onClick={() => {
-                onSquareClick(square.id);
+                if (!isVoid) onSquareClick(square.id);
               }}
             >
               <rect x={x} y={y} width={SQUARE_SIZE} height={SQUARE_SIZE} fill={fill} />
+
+              {isVoid && (
+                <line
+                  x1={x + 12}
+                  y1={y + 12}
+                  x2={x + SQUARE_SIZE - 12}
+                  y2={y + SQUARE_SIZE - 12}
+                  stroke="#2a2f3a"
+                  strokeWidth={2}
+                />
+              )}
+
+              {square.tileType === 'portal' && (
+                <circle
+                  cx={x + SQUARE_SIZE / 2}
+                  cy={y + SQUARE_SIZE / 2}
+                  r={SQUARE_SIZE * 0.34}
+                  fill="none"
+                  stroke="#c084fc"
+                  strokeWidth={3}
+                  strokeDasharray="6 4"
+                  style={{ pointerEvents: 'none' }}
+                />
+              )}
 
               {file === 0 && (
                 <text

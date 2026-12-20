@@ -1,5 +1,7 @@
 import type { Piece } from '@/types/chess';
 
+export type TileType = 'normal' | 'fire' | 'ice' | 'portal' | 'void';
+
 export interface BoardPosition {
   readonly file: number;
   readonly rank: number;
@@ -14,6 +16,8 @@ export interface BoardSquare {
   readonly id: string;
   readonly position: BoardPosition;
   readonly accessible: boolean;
+  readonly tileType?: TileType;
+  readonly portalTargetId?: string;
   readonly piece: Piece | null;
 }
 

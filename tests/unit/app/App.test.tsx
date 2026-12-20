@@ -2,30 +2,28 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '@/app/App';
 
-describe('App (Phase 5 Chaos Chess UI)', () => {
-  it('renders the chessboard, chaos controls, AI settings, and turn status', () => {
+describe('App (Phase 6 Dynamic Board UI)', () => {
+  it('renders the chessboard, board presets, chaos controls, and AI settings', () => {
     render(<App />);
 
     expect(screen.getByText('Chaos Chess')).toBeInTheDocument();
-    expect(screen.getByText(/Phase 5/i)).toBeInTheDocument();
-    expect(screen.getByRole('grid', { name: /chessboard/i })).toBeInTheDocument();
+    expect(screen.getByText(/Phase 6/i)).toBeInTheDocument();
+    expect(screen.getByRole('grid', { name: /chessboard 8x8/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/layout/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/enable chaos/i)).toBeChecked();
-    expect(screen.getByLabelText(/environment/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Frost Ward' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ember Scroll' })).toBeInTheDocument();
   });
 
-  it('activates a chaos ability and switches environment theme', () => {
+  it('switches to Mini 6x6 dynamic board and expands dimensions', () => {
     render(<App />);
 
-    fireEvent.change(screen.getByLabelText(/environment/i), { target: { value: 'ice' } });
-    expect(document.documentElement.getAttribute('data-environment')).toBe('ice');
+    fireEvent.change(screen.getByLabelText(/layout/i), { target: { value: 'mini-6x6' } });
+    expect(screen.getByRole('grid', { name: /chessboard 6x6/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Frost Ward' }));
-    expect(screen.getByText('shield_ward')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand +1' }));
+    expect(screen.getByRole('grid', { name: /chessboard 7x7/i })).toBeInTheDocument();
   });
 
-  it('triggers AI response after human move when vs AI is enabled', async () => {
+  it('triggers AI response after human move on standard 8x8', async () => {
     render(<App />);
 
     const e2 = document.querySelector('[data-square="e2"]');

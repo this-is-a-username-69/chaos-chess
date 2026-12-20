@@ -1,13 +1,20 @@
 # Changelog
 
+## 0.6.0 — Phase 6: Dynamic Board System
+
+### Added
+
+- `TileType` (`normal`, `fire`, `ice`, `portal`, `void`) and `portalTargetId` on `BoardSquare`.
+- `boardOps.ts` (`setTileType`, `linkPortals`, `resizeBoard`, and 4 presets: `Standard 8×8`, `Mini 6×6`, `Grand 10×8`, `Portal Arena 8×8`).
+- `dynamicMoves.ts` dimension-agnostic move generator and `DynamicBoardEngine` with portal teleportation, runtime resize, undo, and reset.
+- `BoardPresetPanel` UI and dynamic tile rendering in `ChessBoard.tsx`.
+- Unit tests in `tests/unit/core/dynamicBoard.test.ts` and updated `App.test.tsx`.
+
 ## 0.5.0 — Phase 5: Chaos Content
 
 ### Added
 
-- 5 events (`Solar Flare`, `Cold Snap`, `Arcane Surge`, `Hidden Omen`, `Aftershock`), 5 abilities (`Frost Ward`, `Blink Step`, `Iron Resolve`, `Overclock`, `Cleansing Pulse`), 4 starter cards (`Ember Scroll`, `Glacier Veil`, `Phase Cloak`, `Chaos Spark`), and 2 themed environments (`Ice`, `Fire`).
-- `registerStandardChaosContent` bootstrap helper and `VictoryEvaluator` (`Center Throne` objective with checkmate priority).
-- `ChaosPanel` UI, `data-environment` CSS themes, and live Chaos turn integration in `HomePage`.
-- Unit tests in `tests/unit/chaos/content.test.ts` and updated `App.test.tsx`.
+- 5 events, 5 abilities, 4 starter cards, `Ice`/`Fire` environments, `Center Throne` objective victory, and `ChaosPanel` UI.
 
 ## 0.4.0 — Phase 4: Chaos Framework
 
@@ -19,7 +26,7 @@
 
 ### Added
 
-- AI types, 5 difficulties, 7 personalities, `ActionGenerator`, `PositionEvaluator`, `MinimaxSearch`, `DecisionController`, Web Worker execution, and UI settings.
+- AI types, 5 difficulties, 7 personalities, `ActionGenerator`, `PositionEvaluator`, `MinimaxSearch`, `DecisionController`, Web Worker execution.
 
 ## 0.2.0 — Phase 2: Standard Chess Foundation
 

@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AiWorkerClient } from '@/ai/workers/AiWorkerClient';
 import { AiSettingsPanel } from '@/app/components/AiSettingsPanel';
+import { BoardPresetPanel } from '@/app/components/BoardPresetPanel';
 import { ChaosPanel } from '@/app/components/ChaosPanel';
 import { MoveHistory } from '@/app/components/MoveHistory';
 import { PromotionPicker } from '@/app/components/PromotionPicker';
+import { BOARD_PRESETS, type BoardPresetId } from '@/core/board/boardOps';
+import { DynamicBoardEngine } from '@/core/board/DynamicBoardEngine';
 import type { EnvironmentId } from '@/core/chaos/environments/standardEnvironments';
 import { ChaosEngine } from '@/core/chaos/events/ChaosEngine';
 import { registerStandardChaosContent } from '@/core/chaos/registerStandardContent';
@@ -12,8 +15,11 @@ import { GameController } from '@/core/state/GameController';
 import { ChessBoard } from '@/rendering/board/ChessBoard';
 import type {
   AiMatchSettings,
+  BoardState,
   GameState,
   LegalMove,
+  MoveRecord,
+  PieceColor,
   PromotionPieceType,
   PublicChaosState,
 } from '@/types';
@@ -30,18 +36,22 @@ const DEFAULT_AI_SETTINGS: AiMatchSettings = {
   personality: 'balanced',
 };
 
-function findCheckedKingSquare(state: GameState, outcome: VictoryOutcome): string | null {
+function findCheckedKingSquare(
+  board: BoardState,
+  turn: PieceColor,
+  outcome: VictoryOutcome,
+): string | null {
   if (outcome.phase !== 'active' || !outcome.inCheck) return null;
-  for (const square of Object.values(state.board.squares)) {
-    if (square.piece?.type === 'k' && square.piece.color === state.turn) {
+  for (const square of Object.values(board.squares)) {
+    if (square.piece?.type === 'k' && square.piece.color === turn) {
       return square.id;
     }
   }
   return null;
 }
 
-function formatStatus(state: GameState, outcome: VictoryOutcome): string {
-  const turnLabel = state.turn === 'w' ? 'White' : 'Black';
+function formatStatus(turn: PieceColor, outcome: VictoryOutcome): string {
+  const turnLabel = turn === 'w' ? 'White' : 'Black';
   if (outcome.phase === 'active') {
     return outcome.inCheck ? `${turnLabel} to move — Check!` : `${turnLabel} to move`;
   }
@@ -78,13 +88,24 @@ export function HomePage() {
   controllerRef.current ??= new GameController();
   const controller = controllerRef.current;
 
+  const dynamicRef = useRef<DynamicBoardEngine | null>(null);
+  dynamicRef.current ??= new DynamicBoardEngine('mini-6x6');
+  const dynamicEngine = dynamicRef.current;
+
   const chaosRef = useRef<ChaosEngine | null>(null);
   chaosRef.current ??= createInitializedChaosEngine();
   const chaos = chaosRef.current;
 
   const aiClientRef = useRef<AiWorkerClient | null>(null);
 
+  const [presetId, setPresetId] = useState<BoardPresetId>('standard-8x8');
+  const isDynamic = useMemo(
+    () => !BOARD_PRESETS.find((p) => p.id === presetId)?.isStandard,
+    [presetId],
+  );
+
   const [gameState, setGameState] = useState<GameState>(() => controller.getState());
+  const [dynamicVersion, setDynamicVersion] = useState(0);
   const [chaosEnabled, setChaosEnabled] = useState(true);
   const [environment, setEnvironment] = useState<EnvironmentId>('default');
   const [chaosState, setChaosState] = useState<PublicChaosState>(() => chaos.getPublicState());
@@ -95,9 +116,20 @@ export function HomePage() {
   const [pendingPromotion, setPendingPromotion] = useState<PendingPromotion | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const dynamicBoard = useMemo(
+    () => (dynamicVersion >= 0 ? dynamicEngine.getBoard() : dynamicEngine.getBoard()),
+    [dynamicEngine, dynamicVersion],
+  );
+  const activeBoard: BoardState = isDynamic ? dynamicBoard : gameState.board;
+  const activeTurn: PieceColor = isDynamic ? dynamicEngine.getTurn() : gameState.turn;
+  const activeHistory: readonly MoveRecord[] = isDynamic
+    ? dynamicEngine.getHistory()
+    : gameState.history;
+  const baseStatus = isDynamic ? dynamicEngine.getStatus() : gameState.status;
+
   const outcome = useMemo(
-    () => evaluateVictory(gameState.status, gameState.board, chaosEnabled),
-    [gameState.status, gameState.board, chaosEnabled],
+    () => evaluateVictory(baseStatus, activeBoard, chaosEnabled),
+    [baseStatus, activeBoard, chaosEnabled],
   );
 
   useEffect(() => {
@@ -118,6 +150,7 @@ export function HomePage() {
   useEffect(() => {
     const client = aiClientRef.current;
     if (
+      isDynamic ||
       !client ||
       !aiSettings.enabled ||
       outcome.phase !== 'active' ||
@@ -161,24 +194,58 @@ export function HomePage() {
       active = false;
       client.cancel();
     };
-  }, [aiSettings, chaos, chaosEnabled, controller, gameState.fen, gameState.turn, outcome.phase]);
+  }, [
+    aiSettings,
+    chaos,
+    chaosEnabled,
+    controller,
+    gameState.fen,
+    gameState.turn,
+    isDynamic,
+    outcome.phase,
+  ]);
 
-  const lastMove = gameState.history[gameState.history.length - 1] ?? null;
+  const lastMove = activeHistory[activeHistory.length - 1] ?? null;
   const checkedSquare = useMemo(
-    () => findCheckedKingSquare(gameState, outcome),
-    [gameState, outcome],
+    () => findCheckedKingSquare(activeBoard, activeTurn, outcome),
+    [activeBoard, activeTurn, outcome],
   );
-  const statusText = useMemo(() => formatStatus(gameState, outcome), [gameState, outcome]);
+  const statusText = useMemo(() => formatStatus(activeTurn, outcome), [activeTurn, outcome]);
 
   const clearSelection = () => {
     setSelectedSquare(null);
     setLegalMoves([]);
   };
 
+  const resetChaosState = () => {
+    chaos.reset(2026);
+    registerStandardChaosContent(chaos);
+    chaos.setEnvironment(environment === 'default' ? null : environment);
+    setChaosState(chaos.getPublicState());
+  };
+
   const executeMove = (from: string, to: string, promotion?: PromotionPieceType) => {
     const action = promotion
       ? { type: 'move' as const, from, to, promotion }
       : { type: 'move' as const, from, to };
+
+    if (isDynamic) {
+      const result = dynamicEngine.makeMove(action);
+      if (!result.ok) {
+        setErrorMessage(result.error);
+        return;
+      }
+      if (chaosEnabled) {
+        chaos.advanceTurn(dynamicEngine.getHistory().length, dynamicEngine.getTurn());
+        setChaosState(chaos.getPublicState());
+      }
+      setDynamicVersion((v) => v + 1);
+      setErrorMessage(null);
+      setPendingPromotion(null);
+      clearSelection();
+      return;
+    }
+
     const result = controller.dispatch(action);
     if (!result.ok) {
       setErrorMessage(result.error);
@@ -197,12 +264,12 @@ export function HomePage() {
 
   const handleSquareClick = (squareId: string) => {
     if (outcome.phase === 'over' || pendingPromotion || aiThinking) return;
-    if (aiSettings.enabled && gameState.turn === aiSettings.aiColor) return;
+    if (!isDynamic && aiSettings.enabled && gameState.turn === aiSettings.aiColor) return;
 
     if (selectedSquare) {
       const matching = legalMoves.filter((m) => m.to === squareId);
       if (matching.length > 0) {
-        if (matching.some((m) => m.promotion !== undefined)) {
+        if (!isDynamic && matching.some((m) => m.promotion !== undefined)) {
           setPendingPromotion({ from: selectedSquare, to: squareId });
           return;
         }
@@ -215,10 +282,12 @@ export function HomePage() {
       }
     }
 
-    const clickedSquare = gameState.board.squares[squareId];
-    if (clickedSquare?.piece?.color === gameState.turn) {
+    const clickedSquare = activeBoard.squares[squareId];
+    if (clickedSquare?.piece?.color === activeTurn) {
       setSelectedSquare(squareId);
-      setLegalMoves(controller.getLegalMoves(squareId));
+      setLegalMoves(
+        isDynamic ? dynamicEngine.getLegalMoves(squareId) : controller.getLegalMoves(squareId),
+      );
       setErrorMessage(null);
     } else {
       clearSelection();
@@ -229,12 +298,22 @@ export function HomePage() {
     aiClientRef.current?.cancel();
     setAiThinking(false);
 
+    if (isDynamic) {
+      if (!dynamicEngine.undo()) {
+        setErrorMessage('No moves available to undo.');
+        return;
+      }
+      setDynamicVersion((v) => v + 1);
+      setErrorMessage(null);
+      clearSelection();
+      return;
+    }
+
     const first = controller.dispatch({ type: 'undo' });
     if (!first.ok) {
       setErrorMessage(first.error);
       return;
     }
-
     if (aiSettings.enabled && controller.getState().turn === aiSettings.aiColor) {
       controller.dispatch({ type: 'undo' });
     }
@@ -248,30 +327,60 @@ export function HomePage() {
   const handleRestart = () => {
     aiClientRef.current?.cancel();
     setAiThinking(false);
-    const result = controller.dispatch({ type: 'restart' });
-    if (!result.ok) {
-      setErrorMessage(result.error);
-      return;
-    }
-    chaos.reset(2026);
-    registerStandardChaosContent(chaos);
-    chaos.setEnvironment(environment === 'default' ? null : environment);
-    setChaosState(chaos.getPublicState());
-    setErrorMessage(null);
+    resetChaosState();
     setPendingPromotion(null);
     clearSelection();
+    setErrorMessage(null);
+
+    if (isDynamic) {
+      dynamicEngine.reset(presetId);
+      setDynamicVersion((v) => v + 1);
+      return;
+    }
+    controller.dispatch({ type: 'restart' });
     setGameState(controller.getState());
+  };
+
+  const handlePresetChange = (nextPreset: BoardPresetId) => {
+    aiClientRef.current?.cancel();
+    setAiThinking(false);
+    setPresetId(nextPreset);
+    resetChaosState();
+    setPendingPromotion(null);
+    clearSelection();
+    setErrorMessage(null);
+
+    if (BOARD_PRESETS.find((p) => p.id === nextPreset)?.isStandard) {
+      controller.dispatch({ type: 'restart' });
+      setGameState(controller.getState());
+    } else {
+      dynamicEngine.reset(nextPreset);
+      setDynamicVersion((v) => v + 1);
+    }
+  };
+
+  const handleResize = (deltaFiles: number, deltaRanks: number) => {
+    if (!isDynamic) return;
+    const evicted = dynamicEngine.resize({
+      files: activeBoard.dimensions.files + deltaFiles,
+      ranks: activeBoard.dimensions.ranks + deltaRanks,
+    });
+    setDynamicVersion((v) => v + 1);
+    clearSelection();
+    setErrorMessage(
+      evicted.length > 0 ? `${String(evicted.length)} piece(s) removed by board shrink.` : null,
+    );
   };
 
   const handleActivateAbility = (abilityId: string) => {
     if (!chaosEnabled || outcome.phase === 'over') return;
-    chaos.activateAbility(abilityId, gameState.history.length, gameState.turn);
+    chaos.activateAbility(abilityId, activeHistory.length, activeTurn);
     setChaosState(chaos.getPublicState());
   };
 
   const handlePlayCard = (cardId: string) => {
     if (!chaosEnabled || outcome.phase === 'over') return;
-    chaos.playCard(cardId, gameState.history.length, gameState.turn);
+    chaos.playCard(cardId, activeHistory.length, activeTurn);
     setChaosState(chaos.getPublicState());
   };
 
@@ -279,12 +388,12 @@ export function HomePage() {
     <section className="game-layout" aria-label="Chaos Chess match">
       <div className="board-column">
         <div className="status-banner" role="status" aria-live="polite">
-          <span className={`turn-dot ${gameState.turn === 'w' ? 'turn-dot--w' : 'turn-dot--b'}`} />
+          <span className={`turn-dot ${activeTurn === 'w' ? 'turn-dot--w' : 'turn-dot--b'}`} />
           <span>{statusText}</span>
         </div>
 
         <ChessBoard
-          board={gameState.board}
+          board={activeBoard}
           selectedSquare={selectedSquare}
           legalMoves={legalMoves}
           lastMove={lastMove}
@@ -300,6 +409,14 @@ export function HomePage() {
       </div>
 
       <aside className="side-panel">
+        <BoardPresetPanel
+          presetId={presetId}
+          dimensions={activeBoard.dimensions}
+          isDynamic={isDynamic}
+          onPresetChange={handlePresetChange}
+          onResize={handleResize}
+        />
+
         <ChaosPanel
           enabled={chaosEnabled}
           environment={environment}
@@ -311,14 +428,16 @@ export function HomePage() {
           onPlayCard={handlePlayCard}
         />
 
-        <AiSettingsPanel
-          settings={aiSettings}
-          thinking={aiThinking}
-          onChange={(next) => {
-            aiClientRef.current?.cancel();
-            setAiSettings(next);
-          }}
-        />
+        {!isDynamic && (
+          <AiSettingsPanel
+            settings={aiSettings}
+            thinking={aiThinking}
+            onChange={(next) => {
+              aiClientRef.current?.cancel();
+              setAiSettings(next);
+            }}
+          />
+        )}
 
         <div className="controls-card">
           <h2 className="section-heading">Controls</h2>
@@ -327,7 +446,7 @@ export function HomePage() {
               type="button"
               className="btn btn-secondary"
               onClick={handleUndo}
-              disabled={gameState.history.length === 0}
+              disabled={activeHistory.length === 0}
             >
               Undo
             </button>
@@ -337,12 +456,12 @@ export function HomePage() {
           </div>
         </div>
 
-        <MoveHistory history={gameState.history} />
+        <MoveHistory history={activeHistory} />
       </aside>
 
       {pendingPromotion && (
         <PromotionPicker
-          color={gameState.turn}
+          color={activeTurn}
           onSelect={(piece) => {
             executeMove(pendingPromotion.from, pendingPromotion.to, piece);
           }}
